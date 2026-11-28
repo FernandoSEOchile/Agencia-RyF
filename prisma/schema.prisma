@@ -89,8 +89,13 @@ model Cliente {
   /// mide mejor desde su ciudad: «florería santiago» no da lo mismo buscada
   /// desde «Chile» que desde Santiago.
   posPais            String  @default("cl")
-  posUbicacion       Int     @default(2152)
-  posUbicacionNombre String?
+  ///
+  /// Por defecto Santiago y no «Chile»: a nivel país el proveedor devolvió
+  /// resultados que no eran de la búsqueda (28-nov-2026, «filtro de agua para
+  /// grifo» trajo noticias de cortes de agua); desde la ciudad coincidió con
+  /// Ubersuggest. 1003325 es el código de Santiago del proveedor.
+  posUbicacion       Int     @default(1003325)
+  posUbicacionNombre String? @default("Santiago,Santiago Metropolitan Region,Chile")
 
   /// La ficha del informe público del cliente. Nula: sin enlace. Se crea y se
   /// revoca desde Datos; quien tenga la ficha ve el informe, nadie más.
@@ -721,6 +726,11 @@ model Posicion {
   /// Cuántos resultados orgánicos trajo la consulta. Google no siempre entrega
   /// cien; «no aparece» solo vale dentro de estos. Nulo en mediciones antiguas.
   revisados Int?
+
+  /// Desde dónde se hizo ESTA medición. La consulta puede cambiar de ubicación
+  /// (de «Chile» a Santiago) y su histórico no debe pasar por medido desde la
+  /// nueva. Nulo: no se guardó.
+  ubicacion Int?
 
   /// El bloque de IA de Google en esa búsqueda: si lo hubo, si citó al
   /// cliente, a qué URL, y a qué dominios citó (JSON). Nulo si no se miró.

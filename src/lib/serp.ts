@@ -85,6 +85,9 @@ const ORGANICOS = new Set(["organic", "featured_snippet"]);
 
 const esGoogle = (d: string) => /^google\.[a-z.]+$/.test(d);
 
+/** Un resultado que ocupa puesto pero del que el proveedor no dijo el sitio. */
+export const SIN_IDENTIFICAR = "(sin identificar)";
+
 /** Si la URL es una redirección de Google (google.cl/goto?url=…), no la del sitio. */
 export function esRedireccionGoogle(url: string): boolean {
   return /^https?:\/\/(www\.)?google\.[a-z.]+\/(goto|url)\?/.test(url);
@@ -103,8 +106,13 @@ function dominioDe(item: Item): string {
   if (!esGoogle(d)) return d;
   const migas = String(item.breadcrumb ?? "").trim();
   const desdeMigas = raiz(migas.split(/\s*›\s*/)[0] ?? "");
-  if (desdeMigas && !esGoogle(desdeMigas) && desdeMigas.includes(".")) return desdeMigas;
-  return d;
+  if (desdeMigas && !esGoogle(desdeMigas) && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(desdeMigas)) return desdeMigas;
+  // Los videos traen «Más de 7 K vistas» en la ruta; el sitio viene solo como
+  // nombre («YouTube»). Si el nombre es un dominio se usa; si no, queda sin
+  // identificar: ocupa su puesto, pero no se le atribuye a nadie.
+  const nombre = raiz(String(item.website_name ?? ""));
+  if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(nombre) && !esGoogle(nombre)) return nombre;
+  return SIN_IDENTIFICAR;
 }
 
 /** La URL del resultado, salvo que sea una redirección de Google: esa no dice nada. */
@@ -192,7 +200,7 @@ export function leerSerp(items: Item[], dominioCliente: string): LecturaSerp {
   // Si los orgánicos vienen como enlaces de Google (google.cl/goto?url=…) no
   // se sabe de qué sitio es cada uno, y guardar «no está» sería inventar. Se
   // rechaza la medición: queda como fallo, a la vista, y no como dato.
-  const deGoogle = serp.filter((s) => esGoogle(s.d)).length;
+  const deGoogle = serp.filter((s) => esGoogle(s.d) || s.d === SIN_IDENTIFICAR).length;
   if (serp.length > 0 && deGoogle > serp.length / 2) {
     // Queda en el registro del contenedor la forma del primer orgánico, para
     // ver de dónde sacar el sitio si el proveedor vuelve a cambiar. Son datos

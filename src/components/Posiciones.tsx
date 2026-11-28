@@ -265,6 +265,31 @@ export default function Posiciones({
     return j;
   }
 
+  async function seguirEnMovil() {
+    const faltan = keywords.filter(
+      (k) => k.dispositivo !== "mobile" && !keywords.some((m) => m.dispositivo === "mobile" && m.termino === k.termino && m.ubicacion === k.ubicacion)
+    ).length;
+    if (faltan === 0) {
+      setAviso("Todas las consultas de escritorio ya se siguen también en móvil.");
+      return;
+    }
+    const ok = await confirmar({
+      titulo: `¿Seguir ${faltan} consultas también en móvil?`,
+      detalle: `Añadirlas no cuesta nada. Medirlas después sí: ≈ ${dinero(faltan * costePorMedicion)} más por pasada.`,
+      boton: "Seguir en móvil",
+      peligroso: false,
+    });
+    if (!ok) return;
+    setError(null);
+    try {
+      const j = await llamar("PUT", { clienteId, accion: "movil" });
+      setAviso(`${j.añadidas} consultas añadidas en móvil. Pulsa «Medir las nuevas» para medirlas.`);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo añadir.");
+    }
+  }
+
   async function programar(dias: number | null) {
     setError(null);
     try {
@@ -721,6 +746,16 @@ export default function Posiciones({
               >
                 Descargar CSV
               </button>
+              {puedeEditar && (
+                <button
+                  type="button"
+                  onClick={seguirEnMovil}
+                  className="boton"
+                  title="Duplica en móvil las consultas que hoy se siguen en escritorio. Google ordena distinto en el teléfono."
+                >
+                  Seguir también en móvil
+                </button>
+              )}
               <button
                 type="button"
                 onClick={descargarInforme}

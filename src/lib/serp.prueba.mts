@@ -95,6 +95,19 @@ test("enlace de Google con ruta del sitio: se reconoce el dominio y no se guarda
   assert.equal(r.serp[0].d, "riegostore.cl");
 });
 
+test("un video sin sitio ocupa su puesto pero no se le atribuye a nadie", () => {
+  const r = leerSerp(
+    [
+      { type: "organic", domain: "google.com", url: "https://google.com/goto?url=A", breadcrumb: "https://www.sodimac.cl › lista" },
+      { type: "organic", domain: "google.com", url: "https://google.com/goto?url=B", breadcrumb: "Más de 7,1 K vistas · hace 5 meses", website_name: "YouTube" },
+      { type: "organic", domain: "google.com", url: "https://google.com/goto?url=C", breadcrumb: "https://fontus.cl", website_name: "fontus.cl" },
+    ],
+    "fontus.cl"
+  );
+  assert.equal(r.puesto, 3);
+  assert.equal(r.serp[1].d, "(sin identificar)");
+});
+
 test("un resultado de Google entre sitios normales no rechaza la medición", () => {
   const r = leerSerp([org("google.cl"), org("easy.cl"), org("fontus.cl")], "fontus.cl");
   assert.equal(r.puesto, 3);

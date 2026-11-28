@@ -78,6 +78,7 @@ export async function medirPosiciones(o: {
               puestoMapa: r.puestoMapa,
               urlMapa: r.urlMapa,
               revisados: r.revisados,
+              ubicacion: k.ubicacion,
               bloquesArriba: r.bloquesArriba,
               coste: r.coste,
               iaOverview: r.iaOverview,

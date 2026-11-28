@@ -182,12 +182,41 @@ export async function DELETE(req: NextRequest) {
  * coste por pasada a la vista, y queda anotada con su nombre.
  */
 export async function PUT(req: NextRequest) {
-  const { clienteId, medirCada } = await req.json();
+  const { clienteId, medirCada, accion } = await req.json();
 
   const p = await permiso(String(clienteId || ""));
   if ("error" in p) return Response.json({ error: p.error }, { status: p.codigo });
   if (p.rol === "LECTOR") {
     return Response.json({ error: "Los lectores no pueden programar mediciones." }, { status: 403 });
+  }
+
+  // Seguir en móvil lo mismo que ya se sigue en escritorio. Es un seguimiento
+  // aparte —Google ordena distinto en el teléfono— y no gasta nada hasta que
+  // alguien pulse «Medir».
+  if (accion === "movil") {
+    const escritorio = await db.keyword.findMany({
+      where: { clienteId: String(clienteId), activa: true, dispositivo: "desktop" },
+    });
+    const { count } = await db.keyword.createMany({
+      data: escritorio.map((k) => ({
+        clienteId: k.clienteId,
+        termino: k.termino,
+        ubicacion: k.ubicacion,
+        pais: k.pais,
+        ubicacionNombre: k.ubicacionNombre,
+        idioma: k.idioma,
+        dispositivo: "mobile",
+        urlObjetivo: k.urlObjetivo,
+      })),
+      skipDuplicates: true,
+    });
+    await anotar({
+      usuarioId: p.usuarioId,
+      clienteId: String(clienteId),
+      accion: "posiciones_movil",
+      resumen: `${count} consultas añadidas al seguimiento en móvil`,
+    });
+    return Response.json({ ok: true, añadidas: count });
   }
 
   const dias = medirCada === null || medirCada === "" ? null : Number(medirCada);
